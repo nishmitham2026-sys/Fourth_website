@@ -28,7 +28,7 @@ const Recordings = () => {
       name: 'Dasa Gana Manjari',
       thumbnail: 'assets/Dasa Gana Manjari - Padmaja Kishore_page-0001.jpg',
       path: 'assets/Dasa Gana Manjari/',
-      fileType: 'wav',
+      fileType: import.meta.env.PROD ? 'mp3' : 'wav',
       songs: [
         '01 venkatAchala nilayam-sindhubhairavi-Adi',
         '02 thallanisadhiru kandya-nartaki-khanDa_cApu',
@@ -47,7 +47,7 @@ const Recordings = () => {
       name: 'Purandara Dasa - Classical',
       thumbnail: 'assets/Compositions of Purandaradasa - Padmaja Kishore_page-0001.jpg',
       path: 'assets/Purandara Dasa - Classical/',
-      fileType: 'wav',
+      fileType: import.meta.env.PROD ? 'mp3' : 'wav',
       songs: [
         '01 sharanu siddhi vinAyaka-saurAshTra-misra_cApu',
         '02 hanuma bheema madhwa muniya-mOhana-rUpaka',
@@ -239,6 +239,14 @@ const Recordings = () => {
                         className="w-100" 
                         controls
                         onEnded={playNextSong}
+                        onError={() => {
+                          const el = audioPlayerRef.current;
+                          if (el && el.src.endsWith('.mp3')) {
+                            el.src = el.src.replace(/\.mp3$/, '.wav');
+                            el.load();
+                            el.play().catch(() => {});
+                          }
+                        }}
                         style={{ display: 'block', margin: '0 auto', filter: 'invert(1) hue-rotate(180deg)' }}
                       />
                     </div>

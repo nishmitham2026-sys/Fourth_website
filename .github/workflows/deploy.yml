@@ -24,24 +24,35 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
-          
+
       - name: Install dependencies
         run: npm ci
-        
+
       - name: Build
         run: npm run build
-        
+
+      - name: Compress WAV audio to stay under GitHub Pages 1GB limit
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg
+          fi
+          find ./dist/assets -type f -name "*.wav" -print0 | while IFS= read -r -d '' f; do
+            ffmpeg -nostdin -y -i "$f" -codec:a libmp3lame -qscale:a 4 "${f%.wav}.mp3"
+            rm -f "$f"
+          done
+          du -sh ./dist
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: './dist'
-          
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
