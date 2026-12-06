@@ -37,6 +37,8 @@ const Footer = () => {
               <li><Link to="/" className="text-white-50 text-decoration-none hover-gold">Home</Link></li>
               <li><Link to="/history" className="text-white-50 text-decoration-none hover-gold">Life History</Link></li>
               <li><Link to="/musics" className="text-white-50 text-decoration-none hover-gold">Compositions</Link></li>
+              <li><Link to="/books" className="text-white-50 text-decoration-none hover-gold">Buy Books</Link></li>
+              <li><Link to="/orders" className="text-white-50 text-decoration-none hover-gold">My Orders</Link></li>
               <li><Link to="/articles" className="text-white-50 text-decoration-none hover-gold">Articles</Link></li>
               <li><Link to="/gallary" className="text-white-50 text-decoration-none hover-gold">Gallery</Link></li>
               <li><Link to="/video" className="text-white-50 text-decoration-none hover-gold">Audios/Videos</Link></li>

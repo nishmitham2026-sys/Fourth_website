@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/cartContextInstance';
 import Swal from 'sweetalert2';
 
 const Navbar = () => {
   const { user, isAuthenticated, logoutUser } = useAuth();
+  const { cartTotals, orders, setIsCartOpen } = useCart();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -42,24 +44,57 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark fixed-top navbar-glass py-3">
-      <div className="container">
-        <Link className="navbar-brand d-flex align-items-center" to="/">
-          <span className="brand-title fs-4 fw-bold text-uppercase" style={{ letterSpacing: '2px' }}>
+    <nav className="navbar navbar-expand-xl navbar-dark fixed-top navbar-glass py-3">
+      <div className="container-fluid px-3 px-xl-4" style={{ maxWidth: '1480px' }}>
+        <Link className="navbar-brand d-flex align-items-center me-2 flex-shrink-0" to="/">
+          <span className="brand-title fw-bold text-uppercase" style={{ fontSize: '1.05rem', letterSpacing: '1px', whiteSpace: 'nowrap' }}>
             Purandara Dasa
           </span>
         </Link>
-        <button
-          className="navbar-toggler border-0"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#navbarNav"
-          aria-controls="navbarNav"
-          aria-expanded="false"
-          aria-label="Toggle navigation"
-        >
-          <span className="navbar-toggler-icon"></span>
-        </button>
+
+        {/* Mobile / Tablet Quick Cart + Toggler */}
+        <div className="d-flex align-items-center gap-2 d-xl-none">
+          <Link
+            to="/orders"
+            className="btn btn-outline-warning btn-sm rounded-pill px-2 py-1 d-flex align-items-center gap-1"
+            style={{ borderColor: 'var(--border-color)', color: 'var(--text-white)' }}
+            title="My Orders"
+          >
+            <i className="bi bi-box-seam"></i>
+            {orders.length > 0 && (
+              <span className="badge rounded-pill bg-secondary">{orders.length}</span>
+            )}
+          </Link>
+          <button
+            type="button"
+            className="btn btn-outline-warning btn-sm rounded-pill px-2 py-1 d-flex align-items-center gap-1"
+            style={{ borderColor: 'var(--accent-gold)', color: 'var(--accent-gold)' }}
+            onClick={() => setIsCartOpen(true)}
+            aria-label="Open shopping cart"
+          >
+            <i className="bi bi-cart3"></i>
+            {cartTotals.itemCount > 0 && (
+              <span
+                className="badge rounded-pill"
+                style={{ backgroundColor: 'var(--accent-gold)', color: '#14051e' }}
+              >
+                {cartTotals.itemCount}
+              </span>
+            )}
+          </button>
+          <button
+            className="navbar-toggler border-0"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarNav"
+            aria-controls="navbarNav"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <span className="navbar-toggler-icon"></span>
+          </button>
+        </div>
+
         <div className="collapse navbar-collapse" id="navbarNav">
           <ul className="navbar-nav mx-auto align-items-center">
             <li className="nav-item">
@@ -75,6 +110,11 @@ const Navbar = () => {
             <li className="nav-item">
               <NavLink className="nav-link nav-link-custom" to="/musics">
                 Compositions
+              </NavLink>
+            </li>
+            <li className="nav-item">
+              <NavLink className="nav-link nav-link-custom" to="/books">
+                Books
               </NavLink>
             </li>
             <li className="nav-item">
@@ -131,18 +171,55 @@ const Navbar = () => {
             )}
           </ul>
 
-          <div className="d-flex align-items-center justify-content-center mt-3 mt-lg-0">
+          <div className="d-flex align-items-center justify-content-center gap-2 mt-3 mt-xl-0 flex-shrink-0 pe-1">
+            <Link
+              to="/orders"
+              className="btn btn-outline-warning btn-sm rounded-pill px-2 px-xxl-3 py-1 position-relative d-flex align-items-center gap-1 text-nowrap"
+              style={{ borderColor: 'var(--border-color)', color: 'var(--text-white)' }}
+              title="My Orders"
+            >
+              <i className="bi bi-box-seam"></i>
+              <span>Orders</span>
+              {orders.length > 0 && (
+                <span
+                  className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-secondary"
+                  style={{ fontSize: '0.65rem' }}
+                >
+                  {orders.length}
+                </span>
+              )}
+            </Link>
+
+            <button
+              type="button"
+              className="btn btn-outline-warning btn-sm rounded-pill px-2 px-xxl-3 py-1 position-relative d-flex align-items-center gap-1 text-nowrap"
+              style={{ borderColor: 'var(--accent-gold)', color: 'var(--accent-gold)' }}
+              onClick={() => setIsCartOpen(true)}
+              aria-label="Open shopping cart"
+            >
+              <i className="bi bi-cart3"></i>
+              <span className="fw-semibold">Cart</span>
+              {cartTotals.itemCount > 0 && (
+                <span
+                  className="position-absolute top-0 start-100 translate-middle badge rounded-pill"
+                  style={{ backgroundColor: 'var(--accent-gold)', color: '#14051e', fontSize: '0.65rem' }}
+                >
+                  {cartTotals.itemCount}
+                </span>
+              )}
+            </button>
+
             {isAuthenticated && user ? (
-              <div className="d-flex align-items-center gap-3">
-                <span className="text-white-50 small d-none d-xl-inline">
+              <div className="d-flex align-items-center gap-2 ms-1">
+                <span className="text-white-50 small d-none d-xxl-inline text-nowrap">
                   Welcome, <strong className="text-gold" style={{ color: 'var(--accent-gold)' }}>{user.username}</strong>
                 </span>
-                <button className="btn btn-gold btn-sm py-2 px-4 rounded-pill" onClick={handleLogout}>
+                <button className="btn btn-gold btn-sm rounded-pill text-nowrap" onClick={handleLogout}>
                   Logout
                 </button>
               </div>
             ) : (
-              <Link className="btn btn-gold btn-sm py-2 px-4 rounded-pill" to="/login">
+              <Link className="btn btn-gold btn-sm rounded-pill text-nowrap ms-1" to="/login">
                 Login
               </Link>
             )}

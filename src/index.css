@@ -113,13 +113,24 @@ p {
 .nav-link-custom {
   font-family: var(--font-serif);
   color: var(--text-white) !important;
-  font-size: 0.95rem;
+  font-size: 0.74rem;
   font-weight: 500;
-  margin: 0 5px;
-  padding: 6px 15px !important;
+  letter-spacing: 0.25px;
+  margin: 0 1px;
+  padding: 5px 7px !important;
   border-radius: 20px;
   transition: all 0.3s ease;
   border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+@media (min-width: 1400px) {
+  .nav-link-custom {
+    font-size: 0.85rem;
+    letter-spacing: 0.4px;
+    margin: 0 2px;
+    padding: 6px 11px !important;
+  }
 }
 
 .nav-link-custom:hover, .nav-link-custom.active {
@@ -162,6 +173,12 @@ p {
   background-color: var(--accent-gold);
   color: var(--primary-bg);
   box-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+}
+
+.btn-gold.btn-sm {
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  letter-spacing: 0.6px;
 }
 
 .btn-gold-solid {
@@ -234,6 +251,11 @@ p {
   border-radius: 8px !important;
   padding: 12px 16px !important;
   transition: all 0.3s ease !important;
+}
+
+.form-control-custom::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 0.9;
 }
 
 .form-control-custom:focus {
@@ -407,4 +429,92 @@ p {
   border-radius: 30px !important;
   font-family: var(--font-serif) !important;
   font-weight: 600 !important;
+}
+
+/* Amazon / Flipkart style Bookstore & Cart UI */
+.btn-add-cart {
+  background-color: rgba(212, 175, 55, 0.14);
+  color: var(--accent-gold);
+  border: 1px solid var(--accent-gold);
+  transition: all 0.25s ease;
+}
+
+.btn-add-cart:hover {
+  background-color: var(--accent-gold);
+  color: var(--primary-bg);
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
+}
+
+.btn-buy-book {
+  background: linear-gradient(135deg, #f59e0b 0%, #d4af37 50%, #fb923c 100%);
+  color: #14051e;
+  border: none;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.3);
+  transition: all 0.25s ease;
+}
+
+.btn-buy-book:hover {
+  background: linear-gradient(135deg, #fbbf24 0%, #f3cf55 50%, #fdba74 100%);
+  color: #14051e;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45);
+}
+
+.cart-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 3, 15, 0.72);
+  backdrop-filter: blur(4px);
+  z-index: 1080;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cart-drawer {
+  width: 100%;
+  max-width: 430px;
+  height: 100%;
+  background-color: var(--secondary-bg);
+  border-left: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.6);
+  animation: slideInCart 0.25s ease-out;
+}
+
+@keyframes slideInCart {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.checkout-step-header {
+  background-color: var(--surface-bg);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.checkout-step-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+@media print {
+  .navbar,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
 }

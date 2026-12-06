@@ -1,10 +1,12 @@
 import React from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
 
 // Import Layout Components
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import CartDrawer from './components/CartDrawer';
 
 // Import Page Views
 import Home from './pages/Home';
@@ -23,24 +25,32 @@ import AdminDashboard from './pages/AdminDashboard';
 import ProofreaderDetails from './pages/ProofreaderDetails';
 import EditedSongs from './pages/EditedSongs';
 import Articles from './pages/Articles';
+import Books from './pages/Books';
+import Checkout from './pages/Checkout';
+import Orders from './pages/Orders';
 
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <div className="d-flex flex-column min-vh-100" style={{ backgroundColor: 'var(--primary-bg)' }}>
-          {/* Sticky Navigation Header */}
-          <Navbar />
-          
-          {/* Main Router Content Wrapper */}
-          <main className="flex-shrink-0">
-            <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<Home />} />
-              <Route path="/history" element={<History />} />
-              <Route path="/about" element={<History />} /> {/* Route matching legacy /about */}
-              <Route path="/musics" element={<Musics />} />
-              <Route path="/results" element={<Results />} />
+      <CartProvider>
+        <Router>
+          <div className="d-flex flex-column min-vh-100" style={{ backgroundColor: 'var(--primary-bg)' }}>
+            {/* Sticky Navigation Header */}
+            <Navbar />
+            <CartDrawer />
+            
+            {/* Main Router Content Wrapper */}
+            <main className="flex-shrink-0">
+              <Routes>
+                {/* Public Routes */}
+                <Route path="/" element={<Home />} />
+                <Route path="/history" element={<History />} />
+                <Route path="/about" element={<History />} /> {/* Route matching legacy /about */}
+                <Route path="/musics" element={<Musics />} />
+                <Route path="/books" element={<Books />} />
+                <Route path="/checkout" element={<Checkout />} />
+                <Route path="/orders" element={<Orders />} />
+                <Route path="/results" element={<Results />} />
               <Route path="/articles" element={<Articles />} />
               <Route path="/gallary" element={<Gallery />} />
               <Route path="/video" element={<Video />} />
@@ -63,10 +73,11 @@ function App() {
             </Routes>
           </main>
           
-          {/* Cultural Contemporary Footer */}
-          <Footer />
-        </div>
-      </Router>
+            {/* Cultural Contemporary Footer */}
+            <Footer />
+          </div>
+        </Router>
+      </CartProvider>
     </AuthProvider>
   );
 }

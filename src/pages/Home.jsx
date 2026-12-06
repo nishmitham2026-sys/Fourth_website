@@ -1,7 +1,33 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import Swal from 'sweetalert2';
+import { BOOKS_CATALOG } from '../data/booksCatalog';
+import { useCart } from '../context/cartContextInstance';
 
 const Home = () => {
+  const navigate = useNavigate();
+  const { addToCart, startBuyNow } = useCart();
+
+  const handleQuickAdd = (book) => {
+    addToCart(book, 1);
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: `Added "${book.title}" to Cart`,
+      showConfirmButton: false,
+      timer: 1800,
+      customClass: {
+        popup: 'swal2-popup-custom',
+        title: 'swal2-title-custom',
+      },
+    });
+  };
+
+  const handleQuickBuy = (book) => {
+    startBuyNow(book, 1);
+    navigate('/checkout?mode=buy-now');
+  };
   return (
     <div className="fade-in-element">
       {/* Hero Section */}
@@ -34,6 +60,9 @@ const Home = () => {
               <div className="d-flex flex-column flex-sm-row gap-3 justify-content-center justify-content-lg-start">
                 <Link to="/musics" className="btn btn-gold-solid btn-lg px-5 py-3 rounded-pill">
                   Explore Compositions
+                </Link>
+                <Link to="/books" className="btn btn-buy-book btn-lg px-5 py-3 rounded-pill fw-bold">
+                  <i className="bi bi-book-half me-2"></i> Buy Books
                 </Link>
                 <Link to="/history" className="btn btn-gold btn-lg px-5 py-3 rounded-pill">
                   Read Life History
@@ -100,6 +129,70 @@ const Home = () => {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+      {/* Featured Books Store Strip */}
+      <section className="section-padding" style={{ backgroundColor: 'var(--secondary-bg)', borderTop: '1px solid var(--border-color)' }}>
+        <div className="container">
+          <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
+            <div>
+              <h5 className="text-uppercase fw-bold text-gold mb-2" style={{ letterSpacing: '2px', color: 'var(--accent-gold)' }}>
+                Heritage Publications
+              </h5>
+              <h2 className="font-serif mb-0">Order Printed Keerthana Books</h2>
+            </div>
+            <Link to="/books" className="btn btn-gold rounded-pill px-4">
+              View All Books <i className="bi bi-arrow-right ms-2"></i>
+            </Link>
+          </div>
+
+          <div className="row g-4">
+            {BOOKS_CATALOG.slice(0, 3).map((book) => (
+              <div key={book.id} className="col-md-4">
+                <div className="card-custom h-100 d-flex flex-column">
+                  <div style={{ height: '240px', overflow: 'hidden', backgroundColor: '#11041a' }}>
+                    <img
+                      src={book.coverImage}
+                      alt={book.title}
+                      className="w-100 h-100 hover-scale"
+                      style={{ objectFit: 'cover' }}
+                    />
+                  </div>
+                  <div className="p-4 d-flex flex-column flex-grow-1 justify-content-between">
+                    <div>
+                      <h5 className="font-serif text-white mb-1">{book.title}</h5>
+                      <p className="small text-white-50 mb-3">by {book.author} · {book.binding}</p>
+                    </div>
+                    <div>
+                      <div className="d-flex align-items-baseline gap-2 mb-3">
+                        <span className="fs-4 fw-bold text-white">₹{book.price}</span>
+                        <span className="small text-white-50 text-decoration-line-through">₹{book.mrp}</span>
+                        <span className="small text-success fw-semibold">
+                          {Math.round(((book.mrp - book.price) / book.mrp) * 100)}% off
+                        </span>
+                      </div>
+                      <div className="d-grid gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-add-cart rounded-pill py-2 fw-semibold"
+                          onClick={() => handleQuickAdd(book)}
+                        >
+                          <i className="bi bi-cart-plus me-2"></i> Add to Cart
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-buy-book rounded-pill py-2 fw-bold"
+                          onClick={() => handleQuickBuy(book)}
+                        >
+                          <i className="bi bi-lightning-charge-fill me-1"></i> Buy Book
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
