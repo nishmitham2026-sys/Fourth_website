@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/cartContextInstance';
 import {
@@ -959,16 +960,22 @@ const Checkout = () => {
                       <div className="p-4 rounded-4 border" style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}>
                         <div className="row g-4 align-items-center">
                           <div className="col-md-5 text-center">
-                            <div className="bg-white p-2 rounded-4 d-inline-block shadow">
-                              <img
-                                src={STORE_CONFIG.qrImage}
-                                alt={`UPI QR Code for ${STORE_CONFIG.merchantName} (${STORE_CONFIG.merchantUpiId})`}
-                                className="img-fluid rounded-3"
-                                style={{ maxWidth: '240px', width: '100%', height: 'auto' }}
+                            <div className="bg-white p-3 rounded-4 d-inline-block shadow">
+                              <QRCodeSVG
+                                value={upiUri}
+                                size={200}
+                                level="M"
+                                includeMargin={false}
                               />
+                              <div className="text-dark small fw-bold mt-2">
+                                ₹{totals.grandTotal}.00 · {STORE_CONFIG.merchantName}
+                              </div>
+                              <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                {STORE_CONFIG.merchantUpiId}
+                              </div>
                             </div>
                             <div className="small text-white-50 mt-2">
-                              Scan with any UPI app (GPay, PhonePe, Paytm, BHIM, iMobile)
+                              Amount ₹{totals.grandTotal}.00 is pre-filled automatically when scanned
                             </div>
                           </div>
 

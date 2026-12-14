@@ -1,10 +1,7 @@
-import iciciUpiQr from '../assets/upi-qr.jpg';
-
 export const STORE_CONFIG = {
   storeName: 'GanaMandir Heritage Books',
   merchantUpiId: 'kishorek.rao@icici',
   merchantName: 'Kishore Kumar',
-  qrImage: iciciUpiQr,
   freeDeliveryThreshold: 499,
   standardDeliveryFee: 49,
   supportEmail: 'info.tkgovindarao@gmail.com',
@@ -214,7 +211,7 @@ export const buildUpiUri = ({ amount, orderRef, note }) => {
     tn: note || `Book Order ${orderRef}`,
     tr: orderRef,
   });
-  return `upi://pay?${params.toString()}`;
+  return `upi://pay?${params.toString().replace(/\+/g, '%20')}`;
 };
 
 export const getEstimatedDeliveryDate = (days = 3) => {
