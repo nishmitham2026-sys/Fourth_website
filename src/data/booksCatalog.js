@@ -10,12 +10,6 @@ export const STORE_CONFIG = {
   supportEmail: 'info.tkgovindarao@gmail.com',
 };
 
-export const TEST_PAYMENT_CONFIG = {
-  upiId: '8722209222@superyes',
-  payeeName: 'Test Payment (HDFC 0364)',
-  defaultAmount: '1',
-};
-
 export const INDIAN_STATES = [
   'Andhra Pradesh',
   'Arunachal Pradesh',

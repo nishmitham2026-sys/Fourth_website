@@ -7,7 +7,6 @@ import {
   getEstimatedDeliveryDate,
 } from '../data/booksCatalog';
 import { useCart } from '../context/cartContextInstance';
-import TestPaymentModal from '../components/TestPaymentModal';
 
 const Books = () => {
   const navigate = useNavigate();
@@ -30,7 +29,6 @@ const Books = () => {
   const [modalQty, setModalQty] = useState(1);
   const [pincode, setPincode] = useState('');
   const [pincodeResult, setPincodeResult] = useState(null);
-  const [isTestPaymentOpen, setIsTestPaymentOpen] = useState(false);
 
   const categories = ['All', ...new Set(BOOKS_CATALOG.map((b) => b.category))];
 
@@ -151,7 +149,7 @@ const Books = () => {
               </div>
             </div>
             <div className="col-6 col-md-3">
-              <div className="d-flex flex-wrap align-items-center justify-content-center gap-2 small">
+              <div className="d-flex align-items-center justify-content-center gap-2 small">
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-warning rounded-pill px-3"
@@ -159,13 +157,6 @@ const Books = () => {
                   style={{ borderColor: 'var(--border-color)', color: 'var(--accent-gold)' }}
                 >
                   <i className="bi bi-box-seam me-1"></i> My Orders ({orders.length})
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-gold-solid rounded-pill px-3"
-                  onClick={() => setIsTestPaymentOpen(true)}
-                >
-                  <i className="bi bi-qr-code me-1"></i> Test Payment Method
                 </button>
               </div>
             </div>
@@ -673,10 +664,6 @@ const Books = () => {
           </div>
         </div>
       )}
-      <TestPaymentModal
-        isOpen={isTestPaymentOpen}
-        onClose={() => setIsTestPaymentOpen(false)}
-      />
     </div>
   );
 };

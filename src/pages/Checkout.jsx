@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/cartContextInstance';
-import TestPaymentModal from '../components/TestPaymentModal';
 import {
   INDIAN_STATES,
   STORE_CONFIG,
@@ -80,7 +79,6 @@ const Checkout = () => {
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
-  const [isTestPaymentOpen, setIsTestPaymentOpen] = useState(false);
 
   const [orderRef] = useState(
     () => `PD${new Date().getFullYear()}${Math.floor(100000 + Math.random() * 900000)}`
@@ -904,19 +902,9 @@ const Checkout = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="d-flex align-items-center gap-2">
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline-warning rounded-pill px-3"
-                      style={{ borderColor: 'var(--accent-gold)', color: 'var(--accent-gold)' }}
-                      onClick={() => setIsTestPaymentOpen(true)}
-                    >
-                      <i className="bi bi-qr-code me-1"></i> Test Payment Method
-                    </button>
-                    <span className="badge bg-success px-3 py-2 rounded-pill">
-                      <i className="bi bi-shield-lock-fill me-1"></i> NPCI UPI
-                    </span>
-                  </div>
+                  <span className="badge bg-success px-3 py-2 rounded-pill">
+                    <i className="bi bi-shield-lock-fill me-1"></i> NPCI UPI
+                  </span>
                 </div>
 
                 {activeStep === 3 && (
@@ -1218,10 +1206,6 @@ const Checkout = () => {
           </div>
         </div>
       </section>
-      <TestPaymentModal
-        isOpen={isTestPaymentOpen}
-        onClose={() => setIsTestPaymentOpen(false)}
-      />
     </div>
   );
 };
