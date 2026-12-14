@@ -1,13 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { QRCodeSVG } from 'qrcode.react';
-import Swal from 'sweetalert2';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/cartContextInstance';
 import {
   INDIAN_STATES,
   STORE_CONFIG,
-  UPI_HANDLES,
   buildUpiUri,
   calculateOrderTotals,
   getEstimatedDeliveryDate,
@@ -74,10 +71,9 @@ const Checkout = () => {
   const [giftNote, setGiftNote] = useState('');
 
   // UPI Payment state
-  const [upiMethod, setUpiMethod] = useState('qr'); // 'qr' | 'app' | 'vpa'
-  const [upiIdInput, setUpiIdInput] = useState('');
-  const [verifiedVpaBank, setVerifiedVpaBank] = useState('');
-  const [vpaError, setVpaError] = useState('');
+  const [upiMethod, setUpiMethod] = useState('qr'); // 'qr' | 'app'
+  const [upiAppUsed, setUpiAppUsed] = useState('Google Pay');
+  const [payerUpiInput, setPayerUpiInput] = useState('');
   const [utrNumber, setUtrNumber] = useState('');
   const [utrError, setUtrError] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
@@ -175,19 +171,6 @@ const Checkout = () => {
     }
   };
 
-  const handleVerifyVpa = () => {
-    const vpa = upiIdInput.trim().toLowerCase();
-    setVpaError('');
-    setVerifiedVpaBank('');
-    if (!/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(vpa)) {
-      setVpaError('Enter a valid UPI ID (for example: yourname@okicici or 9876543210@ybl).');
-      return;
-    }
-    const handle = vpa.split('@')[1];
-    const bankLabel = UPI_HANDLES[handle] || `UPI Handle (@${handle})`;
-    setVerifiedVpaBank(bankLabel);
-  };
-
   const finalizeOrder = ({ methodLabel, payerUpiId = '', utr }) => {
     const order = placeOrder({
       items: checkoutItems,
@@ -198,10 +181,11 @@ const Checkout = () => {
         method: 'UPI',
         channel: methodLabel,
         payerUpiId,
+        merchantName: STORE_CONFIG.merchantName,
         merchantUpiId: STORE_CONFIG.merchantUpiId,
         utr,
-        status: 'Paid',
-        paidAt: new Date().toISOString(),
+        status: 'Pending Verification',
+        submittedAt: new Date().toISOString(),
       },
     });
     setPlacedOrder(order);
@@ -213,54 +197,18 @@ const Checkout = () => {
     setUtrError('');
     const cleanedUtr = utrNumber.trim();
     if (!/^[a-zA-Z0-9]{10,22}$/.test(cleanedUtr)) {
-      setUtrError('Please enter your 12-digit UPI Reference / UTR ID from your UPI app.');
+      setUtrError('Please enter your 12-digit UPI Reference / UTR ID from your UPI payment receipt.');
       return;
     }
     setIsProcessingPayment(true);
     setTimeout(() => {
       setIsProcessingPayment(false);
       finalizeOrder({
-        methodLabel: upiMethod === 'qr' ? 'UPI QR Scan' : 'UPI App Intent',
+        methodLabel: `${upiMethod === 'qr' ? 'UPI QR Scan' : 'UPI App Link'} (${upiAppUsed})`,
+        payerUpiId: payerUpiInput.trim(),
         utr: cleanedUtr,
       });
-    }, 900);
-  };
-
-  const handlePayWithVpa = (e) => {
-    e.preventDefault();
-    const vpa = upiIdInput.trim().toLowerCase();
-    if (!/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(vpa)) {
-      setVpaError('Please enter and verify a valid UPI ID first.');
-      return;
-    }
-    setIsProcessingPayment(true);
-    setTimeout(() => {
-      setIsProcessingPayment(false);
-      const generatedUtr = `4${Math.floor(10000000000 + Math.random() * 89999999999)}`;
-      finalizeOrder({
-        methodLabel: `UPI Collect (${verifiedVpaBank || vpa})`,
-        payerUpiId: vpa,
-        utr: generatedUtr,
-      });
-    }, 1400);
-  };
-
-  const handleQuickDemoPayment = () => {
-    const demoUtr = `4${Math.floor(10000000000 + Math.random() * 89999999999)}`;
-    setUtrNumber(demoUtr);
-    setUtrError('');
-    Swal.fire({
-      toast: true,
-      position: 'top-end',
-      icon: 'info',
-      title: `Filled sample UTR ${demoUtr}`,
-      showConfirmButton: false,
-      timer: 1800,
-      customClass: {
-        popup: 'swal2-popup-custom',
-        title: 'swal2-title-custom',
-      },
-    });
+    }, 600);
   };
 
   // Order Confirmation View
@@ -271,15 +219,15 @@ const Checkout = () => {
           <div className="container">
             <div className="mb-3">
               <span
-                className="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white"
+                className="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning text-dark"
                 style={{ width: '72px', height: '72px' }}
               >
-                <i className="bi bi-check-lg display-5"></i>
+                <i className="bi bi-hourglass-split display-6"></i>
               </span>
             </div>
-            <h1 className="font-serif">Order Placed Successfully!</h1>
+            <h1 className="font-serif">Order Placed — Pending Verification</h1>
             <p className="text-white-50">
-              Thank you for supporting the Purandara Dasa Heritage Archive. Your books are being prepared for dispatch.
+              Thank you for your order. Your UTR has been recorded and your books will be dispatched once we confirm the UPI payment.
             </p>
             <div className="underline-gold"></div>
           </div>
@@ -331,6 +279,9 @@ const Checkout = () => {
                           <i className="bi bi-qr-code-scan me-2"></i>UPI Payment Receipt
                         </h6>
                         <p className="small text-white-80 mb-1">
+                          Paid To: <strong>{placedOrder.payment.merchantName || STORE_CONFIG.merchantName}</strong> ({placedOrder.payment.merchantUpiId})
+                        </p>
+                        <p className="small text-white-80 mb-1">
                           Channel: <strong>{placedOrder.payment.channel}</strong>
                         </p>
                         {placedOrder.payment.payerUpiId && (
@@ -341,9 +292,9 @@ const Checkout = () => {
                         <p className="small text-white-80 mb-1">
                           UPI Ref / UTR: <strong className="text-gold">{placedOrder.payment.utr}</strong>
                         </p>
-                        <p className="small text-success mb-0 fw-bold">
-                          <i className="bi bi-patch-check-fill me-1"></i>
-                          Paid ₹{placedOrder.totals.grandTotal} via UPI
+                        <p className="small text-warning mb-0 fw-bold">
+                          <i className="bi bi-clock-history me-1"></i>
+                          ₹{placedOrder.totals.grandTotal} — Manual UTR Verification Pending
                         </p>
                       </div>
                     </div>
@@ -960,7 +911,7 @@ const Checkout = () => {
                   <div className="p-3 p-md-4">
                     {/* UPI Method Selector Tabs */}
                     <div className="row g-2 mb-4">
-                      <div className="col-sm-4">
+                      <div className="col-sm-6">
                         <button
                           type="button"
                           className={`btn w-100 py-3 rounded-3 text-start px-3 ${
@@ -974,14 +925,14 @@ const Checkout = () => {
                           onClick={() => setUpiMethod('qr')}
                         >
                           <i className="bi bi-qr-code-scan d-block fs-4 mb-1"></i>
-                          <div className="fw-bold small">Scan UPI QR</div>
+                          <div className="fw-bold small">Scan QR Code &amp; Enter UTR</div>
                           <div className="opacity-75" style={{ fontSize: '0.72rem' }}>
-                            Any UPI App
+                            Pay to {STORE_CONFIG.merchantName} ({STORE_CONFIG.merchantUpiId})
                           </div>
                         </button>
                       </div>
 
-                      <div className="col-sm-4">
+                      <div className="col-sm-6">
                         <button
                           type="button"
                           className={`btn w-100 py-3 rounded-3 text-start px-3 ${
@@ -995,65 +946,46 @@ const Checkout = () => {
                           onClick={() => setUpiMethod('app')}
                         >
                           <i className="bi bi-phone-fill d-block fs-4 mb-1"></i>
-                          <div className="fw-bold small">Open UPI App</div>
+                          <div className="fw-bold small">Open UPI App (Mobile) &amp; Enter UTR</div>
                           <div className="opacity-75" style={{ fontSize: '0.72rem' }}>
-                            GPay / PhonePe / Paytm
-                          </div>
-                        </button>
-                      </div>
-
-                      <div className="col-sm-4">
-                        <button
-                          type="button"
-                          className={`btn w-100 py-3 rounded-3 text-start px-3 ${
-                            upiMethod === 'vpa' ? 'btn-gold-solid' : 'btn-outline-light'
-                          }`}
-                          style={
-                            upiMethod === 'vpa'
-                              ? {}
-                              : { borderColor: 'var(--border-color)', backgroundColor: 'var(--surface-bg)' }
-                          }
-                          onClick={() => setUpiMethod('vpa')}
-                        >
-                          <i className="bi bi-at d-block fs-4 mb-1"></i>
-                          <div className="fw-bold small">Enter UPI ID</div>
-                          <div className="opacity-75" style={{ fontSize: '0.72rem' }}>
-                            Instant VPA Collect
+                            Launch GPay / PhonePe / Paytm directly
                           </div>
                         </button>
                       </div>
                     </div>
 
-                    {/* OPTION 1: QR CODE SCAN */}
+                    {/* OPTION 1: QR CODE SCAN + MANUAL UTR */}
                     {upiMethod === 'qr' && (
                       <div className="p-4 rounded-4 border" style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}>
                         <div className="row g-4 align-items-center">
                           <div className="col-md-5 text-center">
-                            <div className="bg-white p-3 rounded-4 d-inline-block shadow">
-                              <QRCodeSVG
-                                value={upiUri}
-                                size={185}
-                                level="M"
-                                includeMargin={false}
+                            <div className="bg-white p-2 rounded-4 d-inline-block shadow">
+                              <img
+                                src={STORE_CONFIG.qrImage}
+                                alt={`UPI QR Code for ${STORE_CONFIG.merchantName} (${STORE_CONFIG.merchantUpiId})`}
+                                className="img-fluid rounded-3"
+                                style={{ maxWidth: '240px', width: '100%', height: 'auto' }}
                               />
                             </div>
                             <div className="small text-white-50 mt-2">
-                              Scan with GPay, PhonePe, Paytm, or BHIM
+                              Scan with any UPI app (GPay, PhonePe, Paytm, BHIM, iMobile)
                             </div>
                           </div>
 
                           <div className="col-md-7">
-                            <div className="mb-3">
-                              <span className="small text-white-50 d-block">Amount to Pay</span>
-                              <span className="fs-3 fw-bold text-gold" style={{ color: 'var(--accent-gold)' }}>
-                                ₹{totals.grandTotal}.00
-                              </span>
-                            </div>
-
-                            <div className="mb-3">
-                              <span className="small text-white-50 d-block mb-1">Merchant UPI ID</span>
-                              <div className="d-flex align-items-center gap-2">
-                                <code className="px-3 py-2 rounded-3 bg-dark text-white border" style={{ borderColor: 'var(--border-color)' }}>
+                            <div className="p-3 rounded-3 mb-3 border" style={{ backgroundColor: 'var(--surface-bg)', borderColor: 'var(--border-color)' }}>
+                              <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span className="small text-white-50">Exact Amount to Pay</span>
+                                <span className="fs-3 fw-bold text-gold" style={{ color: 'var(--accent-gold)' }}>
+                                  ₹{totals.grandTotal}.00
+                                </span>
+                              </div>
+                              <div className="small text-white-80 mb-1">
+                                Payee Name: <strong>{STORE_CONFIG.merchantName}</strong>
+                              </div>
+                              <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                <span className="small text-white-50">UPI ID:</span>
+                                <code className="px-2 py-1 rounded-2 bg-dark text-white border" style={{ borderColor: 'var(--border-color)' }}>
                                   {STORE_CONFIG.merchantUpiId}
                                 </code>
                                 <button
@@ -1067,29 +999,51 @@ const Checkout = () => {
                             </div>
 
                             <form onSubmit={handleConfirmQrOrAppPayment}>
-                              <label className="form-label small text-white-80 fw-semibold">
-                                Enter 12-digit UPI Transaction / UTR ID after paying{' '}
+                              <div className="row g-2 mb-2">
+                                <div className="col-sm-6">
+                                  <label className="form-label small text-white-50">UPI App Used</label>
+                                  <select
+                                    className="form-select form-select-custom"
+                                    value={upiAppUsed}
+                                    onChange={(e) => setUpiAppUsed(e.target.value)}
+                                  >
+                                    <option value="Google Pay">Google Pay</option>
+                                    <option value="PhonePe">PhonePe</option>
+                                    <option value="Paytm">Paytm</option>
+                                    <option value="BHIM UPI">BHIM UPI</option>
+                                    <option value="ICICI iMobile">ICICI iMobile</option>
+                                    <option value="Other UPI App">Other UPI App</option>
+                                  </select>
+                                </div>
+                                <div className="col-sm-6">
+                                  <label className="form-label small text-white-50">Your UPI ID (Optional)</label>
+                                  <input
+                                    type="text"
+                                    className="form-control form-control-custom"
+                                    placeholder="e.g. yourname@okicici"
+                                    value={payerUpiInput}
+                                    onChange={(e) => setPayerUpiInput(e.target.value)}
+                                  />
+                                </div>
+                              </div>
+
+                              <label className="form-label small text-white-80 fw-semibold mt-1">
+                                Enter 12-digit UPI Reference / UTR Number after paying{' '}
                                 <span className="text-danger">*</span>
                               </label>
-                              <div className="input-group mb-2">
-                                <input
-                                  type="text"
-                                  className="form-control form-control-custom"
-                                  placeholder="e.g. 412345678901"
-                                  value={utrNumber}
-                                  onChange={(e) => {
-                                    setUtrNumber(e.target.value);
-                                    setUtrError('');
-                                  }}
-                                />
-                                <button
-                                  type="button"
-                                  className="btn btn-outline-light"
-                                  onClick={handleQuickDemoPayment}
-                                  title="Fill sample UTR for preview"
-                                >
-                                  Sample UTR
-                                </button>
+                              <input
+                                type="text"
+                                className="form-control form-control-custom mb-1"
+                                placeholder="e.g. 412345678901"
+                                value={utrNumber}
+                                onChange={(e) => {
+                                  setUtrNumber(e.target.value.replace(/\s+/g, ''));
+                                  setUtrError('');
+                                }}
+                                required
+                              />
+                              <div className="small text-white-50 mb-2" style={{ fontSize: '0.78rem' }}>
+                                Copy the 12-digit UTR / UPI Transaction Ref from your payment app receipt. Orders are manually verified before dispatch.
                               </div>
                               {utrError && <div className="small text-danger mb-2">{utrError}</div>}
 
@@ -1101,10 +1055,10 @@ const Checkout = () => {
                                 {isProcessingPayment ? (
                                   <>
                                     <span className="spinner-border spinner-border-sm me-2"></span>
-                                    Verifying UPI Payment...
+                                    Submitting Order...
                                   </>
                                 ) : (
-                                  `Confirm UPI Payment & Place Order (₹${totals.grandTotal})`
+                                  `Submit UTR & Place Order (₹${totals.grandTotal})`
                                 )}
                               </button>
                             </form>
@@ -1113,14 +1067,14 @@ const Checkout = () => {
                       </div>
                     )}
 
-                    {/* OPTION 2: MOBILE UPI APP DEEP LINKS */}
+                    {/* OPTION 2: MOBILE UPI APP DEEP LINKS + MANUAL UTR */}
                     {upiMethod === 'app' && (
                       <div className="p-4 rounded-4 border" style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}>
                         <h6 className="font-serif text-white mb-2">
-                          Choose your UPI App to pay ₹{totals.grandTotal}
+                          Pay ₹{totals.grandTotal} to {STORE_CONFIG.merchantName} ({STORE_CONFIG.merchantUpiId})
                         </h6>
                         <p className="small text-white-50 mb-3">
-                          Tap an app button below on mobile to launch UPI payment directly, then enter the UTR reference number to confirm your order.
+                          Tap an app button below on mobile to launch UPI payment directly, then enter your 12-digit UTR reference number below to submit your order.
                         </p>
 
                         <div className="row g-2 mb-4">
@@ -1133,6 +1087,7 @@ const Checkout = () => {
                             <div key={app.name} className="col-6 col-md-3">
                               <a
                                 href={upiUri}
+                                onClick={() => setUpiAppUsed(app.name)}
                                 className="btn w-100 py-3 rounded-3 border text-white d-flex flex-column align-items-center gap-1"
                                 style={{
                                   backgroundColor: 'var(--surface-bg)',
@@ -1147,27 +1102,35 @@ const Checkout = () => {
                         </div>
 
                         <form onSubmit={handleConfirmQrOrAppPayment}>
-                          <label className="form-label small text-white-80 fw-semibold">
-                            UPI Reference / UTR Number <span className="text-danger">*</span>
-                          </label>
-                          <div className="input-group mb-2" style={{ maxWidth: '460px' }}>
-                            <input
-                              type="text"
-                              className="form-control form-control-custom"
-                              placeholder="Enter 12-digit UTR after app payment"
-                              value={utrNumber}
-                              onChange={(e) => {
-                                setUtrNumber(e.target.value);
-                                setUtrError('');
-                              }}
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-outline-light"
-                              onClick={handleQuickDemoPayment}
-                            >
-                              Sample UTR
-                            </button>
+                          <div className="row g-2 mb-2" style={{ maxWidth: '540px' }}>
+                            <div className="col-sm-6">
+                              <label className="form-label small text-white-80 fw-semibold">
+                                UPI Reference / UTR Number <span className="text-danger">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                className="form-control form-control-custom"
+                                placeholder="Enter 12-digit UTR after paying"
+                                value={utrNumber}
+                                onChange={(e) => {
+                                  setUtrNumber(e.target.value.replace(/\s+/g, ''));
+                                  setUtrError('');
+                                }}
+                                required
+                              />
+                            </div>
+                            <div className="col-sm-6">
+                              <label className="form-label small text-white-50">
+                                Your UPI ID (Optional)
+                              </label>
+                              <input
+                                type="text"
+                                className="form-control form-control-custom"
+                                placeholder="e.g. yourname@okicici"
+                                value={payerUpiInput}
+                                onChange={(e) => setPayerUpiInput(e.target.value)}
+                              />
+                            </div>
                           </div>
                           {utrError && <div className="small text-danger mb-2">{utrError}</div>}
 
@@ -1176,68 +1139,10 @@ const Checkout = () => {
                             className="btn btn-buy-book rounded-pill px-5 py-2 fw-bold mt-2"
                             disabled={isProcessingPayment}
                           >
-                            {isProcessingPayment ? 'Confirming...' : `Confirm & Place Order (₹${totals.grandTotal})`}
+                            {isProcessingPayment ? 'Submitting Order...' : `Submit UTR & Place Order (₹${totals.grandTotal})`}
                           </button>
                         </form>
                       </div>
-                    )}
-
-                    {/* OPTION 3: ENTER YOUR UPI ID / VPA */}
-                    {upiMethod === 'vpa' && (
-                      <form
-                        onSubmit={handlePayWithVpa}
-                        className="p-4 rounded-4 border"
-                        style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}
-                      >
-                        <h6 className="font-serif text-white mb-2">Enter Your UPI ID</h6>
-                        <p className="small text-white-50 mb-3">
-                          Your UPI ID is usually your mobile number or username followed by @okicici, @ybl, @paytm, or @oksbi.
-                        </p>
-
-                        <div className="input-group mb-2" style={{ maxWidth: '480px' }}>
-                          <input
-                            type="text"
-                            className="form-control form-control-custom"
-                            placeholder="e.g. name@okicici or 9876543210@ybl"
-                            value={upiIdInput}
-                            onChange={(e) => {
-                              setUpiIdInput(e.target.value);
-                              setVpaError('');
-                              setVerifiedVpaBank('');
-                            }}
-                          />
-                          <button
-                            type="button"
-                            className="btn btn-gold px-4"
-                            onClick={handleVerifyVpa}
-                          >
-                            Verify
-                          </button>
-                        </div>
-
-                        {vpaError && <div className="small text-danger mb-2">{vpaError}</div>}
-                        {verifiedVpaBank && (
-                          <div className="small text-success mb-3 fw-semibold">
-                            <i className="bi bi-check-circle-fill me-1"></i>
-                            Verified UPI Handle: {verifiedVpaBank}
-                          </div>
-                        )}
-
-                        <button
-                          type="submit"
-                          className="btn btn-buy-book rounded-pill px-5 py-2 fw-bold mt-2"
-                          disabled={isProcessingPayment}
-                        >
-                          {isProcessingPayment ? (
-                            <>
-                              <span className="spinner-border spinner-border-sm me-2"></span>
-                              Processing UPI Payment...
-                            </>
-                          ) : (
-                            `Pay ₹${totals.grandTotal} via UPI`
-                          )}
-                        </button>
-                      </form>
                     )}
                   </div>
                 )}

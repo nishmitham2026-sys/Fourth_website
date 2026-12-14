@@ -1,7 +1,8 @@
 export const STORE_CONFIG = {
   storeName: 'GanaMandir Heritage Books',
-  merchantUpiId: 'ganamandir.books@upi',
-  merchantName: 'GanaMandir Heritage Archive',
+  merchantUpiId: 'kishorek.rao@icici',
+  merchantName: 'Kishore Kumar',
+  qrImage: 'assets/upi-qr.jpg',
   freeDeliveryThreshold: 499,
   standardDeliveryFee: 49,
   supportEmail: 'info.tkgovindarao@gmail.com',

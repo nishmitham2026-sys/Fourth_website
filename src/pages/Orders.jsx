@@ -4,7 +4,7 @@ import Swal from 'sweetalert2';
 import { useCart } from '../context/cartContextInstance';
 import { BOOKS_CATALOG } from '../data/booksCatalog';
 
-const TRACKING_STEPS = ['Confirmed', 'Packed', 'Shipped', 'Delivered'];
+const TRACKING_STEPS = ['UTR Submitted', 'Payment Verified', 'Packed & Shipped', 'Delivered'];
 
 const Orders = () => {
   const navigate = useNavigate();
@@ -101,7 +101,11 @@ const Orders = () => {
                         <div className="small text-white-50">Order # {order.id}</div>
                         <span
                           className={`badge rounded-pill px-3 py-1 mt-1 ${
-                            isCancelled ? 'bg-danger' : 'bg-success'
+                            isCancelled
+                              ? 'bg-danger'
+                              : order.status === 'Payment Verification Pending'
+                              ? 'bg-warning text-dark'
+                              : 'bg-success'
                           }`}
                         >
                           {order.status}

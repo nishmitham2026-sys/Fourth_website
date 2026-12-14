@@ -192,7 +192,7 @@ export const CartProvider = ({ children }) => {
       id: orderId,
       createdAt: new Date().toISOString(),
       estimatedDelivery: getEstimatedDeliveryDate(maxDays),
-      status: 'Confirmed',
+      status: 'Payment Verification Pending',
       items: items.map((item) => ({
         id: item.id,
         title: item.title,
