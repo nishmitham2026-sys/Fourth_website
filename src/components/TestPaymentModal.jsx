@@ -3,25 +3,45 @@ import { QRCodeSVG } from 'qrcode.react';
 import { TEST_PAYMENT_CONFIG } from '../data/booksCatalog';
 
 const TestPaymentModal = ({ isOpen, onClose }) => {
-  const [qrMode, setQrMode] = useState('uploaded'); // 'uploaded' | 'autofill'
-  const [utr, setUtr] = useState('');
-  const [utrError, setUtrError] = useState('');
+  const [amountInput, setAmountInput] = useState(TEST_PAYMENT_CONFIG.defaultAmount);
+  const [amountError, setAmountError] = useState('');
+  const [generatedAmount, setGeneratedAmount] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [stage, setStage] = useState('pay'); // 'pay' | 'confirm-credit' | 'success' | 'failed'
+
+  // Verify Payment sub-modal state
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
+  const [verifyAmount, setVerifyAmount] = useState('');
+  const [utr, setUtr] = useState('');
+  const [upiApp, setUpiApp] = useState('Google Pay');
+  const [payerRef, setPayerRef] = useState('');
+  const [verifyError, setVerifyError] = useState('');
+  const [verifyStage, setVerifyStage] = useState('form'); // 'form' | 'confirm-credit' | 'success' | 'failed'
   const [verifiedAt, setVerifiedAt] = useState('');
 
-  const testUpiUri = useMemo(() => {
+  const upiUri = useMemo(() => {
+    if (!generatedAmount) return '';
     const params = new URLSearchParams({
       pa: TEST_PAYMENT_CONFIG.upiId,
       pn: TEST_PAYMENT_CONFIG.payeeName,
-      am: TEST_PAYMENT_CONFIG.amount.toFixed(2),
+      am: Number(generatedAmount).toFixed(2),
       cu: 'INR',
-      tn: 'Test Payment 1Rs',
+      tn: `Test Payment Rs ${generatedAmount}`,
     });
     return `upi://pay?${params.toString()}`;
-  }, []);
+  }, [generatedAmount]);
 
   if (!isOpen) return null;
+
+  const handleGenerateQr = (e) => {
+    e.preventDefault();
+    const numeric = Number(amountInput);
+    if (!amountInput.trim() || Number.isNaN(numeric) || numeric <= 0) {
+      setAmountError('Please enter a valid amount greater than ₹0 (e.g., 1).');
+      return;
+    }
+    setAmountError('');
+    setGeneratedAmount(numeric.toFixed(2));
+  };
 
   const handleCopyUpi = () => {
     if (navigator.clipboard) {
@@ -31,345 +51,428 @@ const TestPaymentModal = ({ isOpen, onClose }) => {
     }
   };
 
-  const handleCheckUtr = (e) => {
+  const handleOpenVerifyModal = () => {
+    setVerifyAmount(generatedAmount || amountInput || '1.00');
+    setUtr('');
+    setPayerRef('');
+    setVerifyError('');
+    setVerifyStage('form');
+    setVerifiedAt('');
+    setIsVerifyModalOpen(true);
+  };
+
+  const handleCloseVerifyModal = () => {
+    setIsVerifyModalOpen(false);
+  };
+
+  const handleVerifySubmit = (e) => {
     e.preventDefault();
-    const cleaned = utr.trim();
-    setUtrError('');
-    if (!/^\d{12}$/.test(cleaned)) {
-      setUtrError(
-        'UTR must be a valid 12-digit number (for example: 634812345678). Check the guide below to find it in your UPI app.'
+    setVerifyError('');
+
+    const amtNum = Number(verifyAmount);
+    if (!verifyAmount || Number.isNaN(amtNum) || amtNum <= 0) {
+      setVerifyError('Please enter the valid amount paid.');
+      return;
+    }
+
+    const cleanedUtr = utr.trim();
+    if (!/^\d{12}$/.test(cleanedUtr)) {
+      setVerifyError(
+        'UTR must be a 12-digit number (e.g., 634812345678). Check the guide below to locate it in your UPI app.'
       );
       return;
     }
-    setStage('confirm-credit');
+
+    setVerifyStage('confirm-credit');
   };
 
   const handleMarkSuccess = () => {
     setVerifiedAt(new Date().toLocaleString('en-IN'));
-    setStage('success');
+    setVerifyStage('success');
   };
 
   const handleMarkFailed = () => {
-    setStage('failed');
+    setVerifyStage('failed');
   };
 
-  const handleReset = () => {
-    setUtr('');
-    setUtrError('');
-    setStage('pay');
-    setVerifiedAt('');
+  const handleCloseAll = () => {
+    setIsVerifyModalOpen(false);
+    onClose();
   };
 
   return (
-    <div
-      className="modal fade show d-block"
-      tabIndex="-1"
-      style={{ backgroundColor: 'rgba(10, 3, 15, 0.88)', zIndex: 1090 }}
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Test Payment Method"
-    >
+    <>
+      {/* MAIN MODAL: ENTER AMOUNT & GENERATE QR CODE */}
       <div
-        className="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"
-        onClick={(e) => e.stopPropagation()}
+        className="modal fade show d-block"
+        tabIndex="-1"
+        style={{ backgroundColor: 'rgba(10, 3, 15, 0.85)', zIndex: 1090 }}
+        onClick={handleCloseAll}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Test Payment Method"
       >
-        <div className="modal-content modal-content-custom">
-          <div className="modal-header modal-header-custom d-flex justify-content-between align-items-center">
-            <div>
-              <h5 className="modal-title font-serif text-gold mb-0" style={{ color: 'var(--accent-gold)' }}>
-                <i className="bi bi-flask me-2"></i> Test Payment Method (₹1.00)
-              </h5>
-              <div className="small text-white-50">
-                Test live UPI QR scan &amp; manual UTR verification with ₹1
+        <div
+          className="modal-dialog modal-dialog-centered"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="modal-content modal-content-custom">
+            <div className="modal-header modal-header-custom d-flex justify-content-between align-items-center">
+              <div>
+                <h5 className="modal-title font-serif text-gold mb-0" style={{ color: 'var(--accent-gold)' }}>
+                  <i className="bi bi-qr-code-scan me-2"></i> Test Payment Method
+                </h5>
+                <div className="small text-white-50">
+                  Pay to: {TEST_PAYMENT_CONFIG.upiId}
+                </div>
               </div>
+              <button type="button" className="btn-close btn-close-white" onClick={handleCloseAll}></button>
             </div>
-            <button type="button" className="btn-close btn-close-white" onClick={onClose}></button>
-          </div>
 
-          <div className="modal-body p-4">
-            {/* STAGE 1: QR CODE + ENTER UTR */}
-            {stage === 'pay' && (
-              <div className="row g-4 align-items-start">
-                {/* Left: Personal QR Code with ₹1 Demand */}
-                <div className="col-md-5 text-center">
-                  <div
-                    className="p-2 rounded-pill mb-3 fw-bold small"
-                    style={{
-                      backgroundColor: 'rgba(212, 175, 55, 0.16)',
-                      color: 'var(--accent-gold)',
-                      border: '1px solid var(--accent-gold)',
-                    }}
-                  >
-                    Demand Amount: ₹{TEST_PAYMENT_CONFIG.amount}.00
-                  </div>
-
-                  <div className="bg-white p-2 rounded-4 d-inline-block shadow mb-2">
-                    {qrMode === 'uploaded' ? (
-                      <img
-                        src={TEST_PAYMENT_CONFIG.qrImage}
-                        alt={`Personal Test UPI QR (${TEST_PAYMENT_CONFIG.upiId})`}
-                        className="img-fluid rounded-3"
-                        style={{ maxHeight: '290px', objectFit: 'contain' }}
-                      />
-                    ) : (
-                      <div className="p-3">
-                        <QRCodeSVG value={testUpiUri} size={190} level="M" includeMargin={false} />
-                        <div className="text-dark small fw-bold mt-2">
-                          ₹{TEST_PAYMENT_CONFIG.amount}.00 · {TEST_PAYMENT_CONFIG.upiId}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="d-flex justify-content-center gap-2 mt-2">
-                    <button
-                      type="button"
-                      className={`btn btn-sm rounded-pill px-3 ${
-                        qrMode === 'uploaded' ? 'btn-gold-solid' : 'btn-outline-light'
-                      }`}
-                      onClick={() => setQrMode('uploaded')}
-                    >
-                      Your QR Image
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm rounded-pill px-3 ${
-                        qrMode === 'autofill' ? 'btn-gold-solid' : 'btn-outline-light'
-                      }`}
-                      onClick={() => setQrMode('autofill')}
-                    >
-                      ₹1 Auto-Fill QR
-                    </button>
-                  </div>
-
-                  <div className="mt-3 p-2 rounded-3 border" style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}>
-                    <div className="small text-white-50 mb-1">Personal UPI ID</div>
-                    <div className="d-flex align-items-center justify-content-center gap-2 flex-wrap">
-                      <code className="text-white">{TEST_PAYMENT_CONFIG.upiId}</code>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-warning rounded-pill px-2 py-0"
-                        onClick={handleCopyUpi}
-                      >
-                        {copied ? 'Copied!' : 'Copy'}
-                      </button>
-                    </div>
-                  </div>
-
-                  <a
-                    href={testUpiUri}
-                    className="btn btn-outline-warning btn-sm rounded-pill w-100 mt-2"
-                    style={{ borderColor: 'var(--accent-gold)', color: 'var(--accent-gold)' }}
-                  >
-                    <i className="bi bi-phone me-1"></i> Open UPI App with ₹1.00
-                  </a>
-                </div>
-
-                {/* Right: UTR Entry + Where to Find UTR Guide */}
-                <div className="col-md-7">
-                  <div
-                    className="p-3 rounded-4 border mb-3"
-                    style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}
-                  >
-                    <h6 className="font-serif text-gold mb-2">
-                      <i className="bi bi-1-circle-fill me-2"></i>Scan &amp; Pay ₹1.00
-                    </h6>
-                    <p className="small text-white-80 mb-0">
-                      Scan the QR code on the left (or tap <strong>Open UPI App with ₹1.00</strong> on mobile) and send{' '}
-                      <strong className="text-gold">₹1.00</strong> to{' '}
-                      <strong>{TEST_PAYMENT_CONFIG.upiId}</strong>. If using your static QR image, enter{' '}
-                      <strong>1</strong> as the amount in your UPI app.
-                    </p>
-                  </div>
-
-                  <form
-                    onSubmit={handleCheckUtr}
-                    className="p-3 rounded-4 border mb-3"
-                    style={{ backgroundColor: 'var(--surface-bg)', borderColor: 'var(--border-color)' }}
-                  >
-                    <h6 className="font-serif text-gold mb-2">
-                      <i className="bi bi-2-circle-fill me-2"></i>Enter 12-Digit UTR Number
-                    </h6>
-                    <label className="form-label small text-white-80">
-                      Paste or type the 12-digit UTR / UPI Reference ID after paying ₹1:
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={12}
-                      className="form-control form-control-custom mb-2"
-                      placeholder="Enter 12-digit UTR (e.g. 634812345678)"
-                      value={utr}
-                      onChange={(e) => {
-                        setUtr(e.target.value.replace(/\D/g, ''));
-                        setUtrError('');
-                      }}
-                      required
-                    />
-                    {utrError && <div className="small text-danger mb-2">{utrError}</div>}
-                    <button type="submit" className="btn btn-buy-book w-100 rounded-pill py-2 fw-bold">
-                      Verify ₹1 Test Payment
-                    </button>
-                  </form>
-
-                  {/* Guide: Where to Find UTR */}
-                  <div
-                    className="p-3 rounded-4 border"
-                    style={{ backgroundColor: 'rgba(212, 175, 55, 0.06)', borderColor: 'var(--border-color)' }}
-                  >
-                    <h6 className="font-serif text-white small text-uppercase mb-2">
-                      <i className="bi bi-info-circle-fill text-gold me-2" style={{ color: 'var(--accent-gold)' }}></i>
-                      Where to Find Your 12-Digit UTR Number
-                    </h6>
-                    <ul className="list-unstyled small text-white-80 mb-0 d-flex flex-column gap-1">
-                      <li>
-                        <strong>Google Pay (GPay):</strong> Open the ₹1 payment receipt → look under{' '}
-                        <em>&ldquo;UPI transaction ID&rdquo;</em> (12 digits).
-                      </li>
-                      <li>
-                        <strong>PhonePe:</strong> Go to <em>History</em> → tap the ₹1 payment → copy{' '}
-                        <em>&ldquo;UTR&rdquo;</em> (12 digits).
-                      </li>
-                      <li>
-                        <strong>Paytm:</strong> Open <em>Balance &amp; History</em> → tap the ₹1 payment → copy{' '}
-                        <em>&ldquo;UPI Ref No.&rdquo;</em> (12 digits).
-                      </li>
-                      <li>
-                        <strong>Super.money / BHIM / Bank App:</strong> Open <em>Transactions</em> → tap the ₹1 payment → copy{' '}
-                        <em>&ldquo;UTR / RRN / Ref No.&rdquo;</em> (12 digits).
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* STAGE 2: UTR FORMAT VERIFIED — CONFIRM BANK CREDIT */}
-            {stage === 'confirm-credit' && (
-              <div className="text-center py-3">
-                <div className="mb-3">
+            <div className="modal-body p-4">
+              {/* Step 1: Enter Amount & Generate QR */}
+              <form onSubmit={handleGenerateQr} className="mb-3">
+                <label htmlFor="testAmountInput" className="form-label small text-white-80 fw-semibold">
+                  Enter Amount (₹)
+                </label>
+                <div className="input-group">
                   <span
-                    className="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning text-dark"
-                    style={{ width: '64px', height: '64px' }}
+                    className="input-group-text border-0 fw-bold"
+                    style={{ backgroundColor: 'var(--primary-bg)', color: 'var(--accent-gold)' }}
                   >
-                    <i className="bi bi-shield-check fs-2"></i>
+                    ₹
                   </span>
+                  <input
+                    id="testAmountInput"
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    className="form-control form-control-custom"
+                    placeholder="Enter amount (e.g. 1)"
+                    value={amountInput}
+                    onChange={(e) => {
+                      setAmountInput(e.target.value);
+                      setAmountError('');
+                    }}
+                    required
+                  />
+                  <button type="submit" className="btn btn-gold-solid px-4 fw-bold">
+                    Generate QR Code
+                  </button>
                 </div>
-                <h4 className="font-serif text-white mb-2">12-Digit UTR Format Validated</h4>
-                <p className="small text-white-80 mx-auto mb-3" style={{ maxWidth: '540px' }}>
-                  Entered UTR: <strong className="text-gold">{utr}</strong> for <strong>₹1.00</strong> to{' '}
-                  <strong>{TEST_PAYMENT_CONFIG.upiId}</strong>.
-                </p>
+                {amountError && <div className="small text-danger mt-2">{amountError}</div>}
+              </form>
 
+              {/* Step 2: Generated QR Display + Verify Payment Button */}
+              {generatedAmount && (
                 <div
-                  className="p-3 rounded-4 border text-start mx-auto mb-4"
-                  style={{
-                    maxWidth: '560px',
-                    backgroundColor: 'var(--primary-bg)',
-                    borderColor: 'var(--border-color)',
-                  }}
+                  className="p-4 rounded-4 border text-center mt-4"
+                  style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}
                 >
-                  <div className="small text-warning fw-semibold mb-1">
-                    <i className="bi bi-exclamation-triangle-fill me-1"></i>
-                    Final Step — Confirm in Your Receiving App
+                  <div className="small text-white-50 mb-1">Scan to Pay Exactly</div>
+                  <div className="fs-3 fw-bold text-gold mb-3" style={{ color: 'var(--accent-gold)' }}>
+                    ₹{generatedAmount}
                   </div>
-                  <p className="small text-white-50 mb-0">
-                    Because this site uses a direct personal UPI QR without a payment gateway backend, the browser cannot
-                    read your HDFC (0364) / Super.money account automatically. Check your receiving app for{' '}
-                    <strong className="text-white">₹1.00</strong> with UTR <strong className="text-white">{utr}</strong>{' '}
-                    and confirm below:
-                  </p>
-                </div>
 
-                <div className="d-flex flex-wrap justify-content-center gap-3">
-                  <button
-                    type="button"
-                    className="btn btn-success rounded-pill px-4 py-2 fw-bold"
-                    onClick={handleMarkSuccess}
-                  >
-                    <i className="bi bi-check-circle-fill me-2"></i>
-                    Yes, ₹1 Received — Payment Successful
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-outline-danger rounded-pill px-4 py-2 fw-semibold"
-                    onClick={handleMarkFailed}
-                  >
-                    <i className="bi bi-x-circle-fill me-2"></i>
-                    Not Received — Payment Failed
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STAGE 3A: SUCCESS */}
-            {stage === 'success' && (
-              <div className="text-center py-4">
-                <span
-                  className="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-3"
-                  style={{ width: '72px', height: '72px' }}
-                >
-                  <i className="bi bi-check-lg display-5"></i>
-                </span>
-                <h3 className="font-serif text-success mb-2">Test Payment Successful!</h3>
-                <p className="text-white-80 small mb-4">
-                  ₹{TEST_PAYMENT_CONFIG.amount}.00 payment to <strong>{TEST_PAYMENT_CONFIG.upiId}</strong> confirmed.
-                </p>
-                <div
-                  className="p-3 rounded-4 border mx-auto mb-4 text-start"
-                  style={{
-                    maxWidth: '420px',
-                    backgroundColor: 'var(--primary-bg)',
-                    borderColor: 'var(--border-color)',
-                  }}
-                >
-                  <div className="small text-white-50">UTR Reference</div>
-                  <div className="fw-bold text-gold mb-2" style={{ color: 'var(--accent-gold)' }}>
-                    {utr}
+                  <div className="bg-white p-3 rounded-4 d-inline-block shadow mb-3">
+                    <QRCodeSVG value={upiUri} size={200} level="M" includeMargin={false} />
                   </div>
-                  <div className="small text-white-50">Confirmed At</div>
-                  <div className="small text-white">{verifiedAt}</div>
-                </div>
-                <div className="d-flex justify-content-center gap-2">
-                  <button type="button" className="btn btn-gold rounded-pill px-4" onClick={handleReset}>
-                    Test Again
-                  </button>
-                  <button type="button" className="btn btn-gold-solid rounded-pill px-4" onClick={onClose}>
-                    Done
-                  </button>
-                </div>
-              </div>
-            )}
 
-            {/* STAGE 3B: FAILED */}
-            {stage === 'failed' && (
-              <div className="text-center py-4">
-                <span
-                  className="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger text-white mb-3"
-                  style={{ width: '72px', height: '72px' }}
-                >
-                  <i className="bi bi-x-lg display-5"></i>
-                </span>
-                <h3 className="font-serif text-danger mb-2">Payment Not Confirmed / Failed</h3>
-                <p className="text-white-80 small mx-auto mb-4" style={{ maxWidth: '480px' }}>
-                  UTR <strong>{utr}</strong> could not be confirmed as credited in{' '}
-                  <strong>{TEST_PAYMENT_CONFIG.upiId}</strong>. Check if the payment shows &ldquo;Pending&rdquo; or
-                  &ldquo;Failed&rdquo; in the sender&apos;s UPI app and try again.
-                </p>
-                <div className="d-flex justify-content-center gap-2">
-                  <button type="button" className="btn btn-buy-book rounded-pill px-4 fw-bold" onClick={handleReset}>
-                    Retry ₹1 Test Payment
-                  </button>
-                  <button type="button" className="btn btn-outline-light rounded-pill px-4" onClick={onClose}>
-                    Close
-                  </button>
+                  <div className="d-flex align-items-center justify-content-center gap-2 flex-wrap mb-3">
+                    <span className="small text-white-50">UPI ID:</span>
+                    <code className="px-2 py-1 rounded bg-dark text-white border" style={{ borderColor: 'var(--border-color)' }}>
+                      {TEST_PAYMENT_CONFIG.upiId}
+                    </code>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-warning rounded-pill px-2 py-0"
+                      onClick={handleCopyUpi}
+                    >
+                      {copied ? 'Copied!' : 'Copy'}
+                    </button>
+                  </div>
+
+                  <div className="d-grid gap-2">
+                    <a
+                      href={upiUri}
+                      className="btn btn-outline-warning btn-sm rounded-pill py-2"
+                      style={{ borderColor: 'var(--border-color)', color: 'var(--accent-gold)' }}
+                    >
+                      <i className="bi bi-phone me-1"></i> Open UPI App (₹{generatedAmount})
+                    </a>
+
+                    <button
+                      type="button"
+                      className="btn btn-buy-book rounded-pill py-2 fw-bold mt-1"
+                      onClick={handleOpenVerifyModal}
+                    >
+                      <i className="bi bi-shield-check me-2"></i> Verify Payment
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* SECOND MODAL: VERIFY PAYMENT FORM */}
+      {isVerifyModalOpen && (
+        <div
+          className="modal fade show d-block"
+          tabIndex="-1"
+          style={{ backgroundColor: 'rgba(10, 3, 15, 0.88)', zIndex: 1110 }}
+          onClick={handleCloseVerifyModal}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Verify Payment"
+        >
+          <div
+            className="modal-dialog modal-dialog-centered modal-dialog-scrollable"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content modal-content-custom">
+              <div className="modal-header modal-header-custom d-flex justify-content-between align-items-center">
+                <div>
+                  <h5 className="modal-title font-serif text-gold mb-0" style={{ color: 'var(--accent-gold)' }}>
+                    <i className="bi bi-patch-check me-2"></i> Verify Payment
+                  </h5>
+                  <div className="small text-white-50">
+                    Confirm your UPI payment to {TEST_PAYMENT_CONFIG.upiId}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  onClick={handleCloseVerifyModal}
+                ></button>
+              </div>
+
+              <div className="modal-body p-4">
+                {verifyStage === 'form' && (
+                  <form onSubmit={handleVerifySubmit}>
+                    <div className="mb-3">
+                      <label className="form-label small text-white-80 fw-semibold">
+                        Amount Paid (₹) <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        className="form-control form-control-custom"
+                        value={verifyAmount}
+                        onChange={(e) => setVerifyAmount(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className="mb-3">
+                      <label className="form-label small text-white-80 fw-semibold">
+                        12-Digit UTR / UPI Reference Number <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={12}
+                        className="form-control form-control-custom"
+                        placeholder="e.g. 634812345678"
+                        value={utr}
+                        onChange={(e) => {
+                          setUtr(e.target.value.replace(/\D/g, ''));
+                          setVerifyError('');
+                        }}
+                        required
+                      />
+                    </div>
+
+                    <div className="row g-2 mb-3">
+                      <div className="col-sm-6">
+                        <label className="form-label small text-white-80">UPI App Used</label>
+                        <select
+                          className="form-select form-select-custom"
+                          value={upiApp}
+                          onChange={(e) => setUpiApp(e.target.value)}
+                        >
+                          <option value="Google Pay">Google Pay</option>
+                          <option value="PhonePe">PhonePe</option>
+                          <option value="Paytm">Paytm</option>
+                          <option value="Super.money">Super.money</option>
+                          <option value="BHIM UPI">BHIM UPI</option>
+                          <option value="Other UPI App">Other UPI App</option>
+                        </select>
+                      </div>
+                      <div className="col-sm-6">
+                        <label className="form-label small text-white-80">
+                          Your Name / UPI ID (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          className="form-control form-control-custom"
+                          placeholder="e.g. name@okicici"
+                          value={payerRef}
+                          onChange={(e) => setPayerRef(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    {verifyError && <div className="alert alert-danger py-2 small">{verifyError}</div>}
+
+                    {/* Guide: Where to Find UTR */}
+                    <div
+                      className="p-3 rounded-4 border mb-3"
+                      style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}
+                    >
+                      <div className="small fw-bold text-gold mb-2" style={{ color: 'var(--accent-gold)' }}>
+                        <i className="bi bi-info-circle-fill me-1"></i> Where to find your 12-digit UTR:
+                      </div>
+                      <ul className="list-unstyled small text-white-80 mb-0 d-flex flex-column gap-1">
+                        <li>
+                          <strong>Google Pay:</strong> Tap payment → check <em>UPI transaction ID</em> (12 digits).
+                        </li>
+                        <li>
+                          <strong>PhonePe:</strong> History → tap payment → copy <em>UTR</em> (12 digits).
+                        </li>
+                        <li>
+                          <strong>Paytm:</strong> Balance &amp; History → tap payment → copy <em>UPI Ref No.</em>
+                        </li>
+                        <li>
+                          <strong>Super.money / Bank App:</strong> Transactions → tap payment → copy <em>UTR / RRN</em>.
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div className="d-flex gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-outline-light rounded-pill px-3"
+                        onClick={handleCloseVerifyModal}
+                      >
+                        Back
+                      </button>
+                      <button type="submit" className="btn btn-buy-book flex-grow-1 rounded-pill py-2 fw-bold">
+                        Verify Payment Now
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {verifyStage === 'confirm-credit' && (
+                  <div className="text-center py-2">
+                    <span
+                      className="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning text-dark mb-3"
+                      style={{ width: '58px', height: '58px' }}
+                    >
+                      <i className="bi bi-shield-check fs-3"></i>
+                    </span>
+                    <h5 className="font-serif text-white mb-2">UTR Format Validated</h5>
+                    <p className="small text-white-80 mb-3">
+                      Amount: <strong className="text-gold">₹{Number(verifyAmount).toFixed(2)}</strong> · UTR:{' '}
+                      <strong className="text-gold">{utr}</strong> ({upiApp})
+                    </p>
+                    <div
+                      className="p-3 rounded-4 border text-start mb-4"
+                      style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}
+                    >
+                      <p className="small text-white-80 mb-0">
+                        Because this uses your personal UPI ID without a bank/gateway backend API, please check{' '}
+                        <strong>Super.money / HDFC (0364)</strong> on your phone to confirm{' '}
+                        <strong>₹{Number(verifyAmount).toFixed(2)}</strong> was credited, then select:
+                      </p>
+                    </div>
+                    <div className="d-grid gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-success rounded-pill py-2 fw-bold"
+                        onClick={handleMarkSuccess}
+                      >
+                        <i className="bi bi-check-circle-fill me-2"></i>
+                        Yes, Amount Received — Payment Successful
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline-danger rounded-pill py-2 fw-semibold"
+                        onClick={handleMarkFailed}
+                      >
+                        <i className="bi bi-x-circle-fill me-2"></i>
+                        Not Received — Payment Failed
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {verifyStage === 'success' && (
+                  <div className="text-center py-3">
+                    <span
+                      className="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-3"
+                      style={{ width: '68px', height: '68px' }}
+                    >
+                      <i className="bi bi-check-lg display-6"></i>
+                    </span>
+                    <h4 className="font-serif text-success mb-2">Payment Successful!</h4>
+                    <p className="small text-white-80 mb-3">
+                      Confirmed <strong>₹{Number(verifyAmount).toFixed(2)}</strong> received to{' '}
+                      <strong>{TEST_PAYMENT_CONFIG.upiId}</strong>.
+                    </p>
+                    <div
+                      className="p-3 rounded-4 border text-start mb-4"
+                      style={{ backgroundColor: 'var(--primary-bg)', borderColor: 'var(--border-color)' }}
+                    >
+                      <div className="small text-white-50">UTR Reference</div>
+                      <div className="fw-bold text-gold mb-2">{utr}</div>
+                      <div className="small text-white-50">UPI App</div>
+                      <div className="small text-white mb-2">
+                        {upiApp}
+                        {payerRef ? ` (${payerRef})` : ''}
+                      </div>
+                      <div className="small text-white-50">Verified At</div>
+                      <div className="small text-white">{verifiedAt}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-gold-solid rounded-pill px-5 py-2"
+                      onClick={handleCloseAll}
+                    >
+                      Done
+                    </button>
+                  </div>
+                )}
+
+                {verifyStage === 'failed' && (
+                  <div className="text-center py-3">
+                    <span
+                      className="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger text-white mb-3"
+                      style={{ width: '68px', height: '68px' }}
+                    >
+                      <i className="bi bi-x-lg display-6"></i>
+                    </span>
+                    <h4 className="font-serif text-danger mb-2">Payment Failed / Not Received</h4>
+                    <p className="small text-white-80 mb-4">
+                      Payment for <strong>₹{Number(verifyAmount).toFixed(2)}</strong> (UTR: <strong>{utr}</strong>) was
+                      not credited. Please check your UPI app transaction status and retry.
+                    </p>
+                    <div className="d-flex justify-content-center gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-buy-book rounded-pill px-4 fw-bold"
+                        onClick={() => setVerifyStage('form')}
+                      >
+                        Re-enter UTR
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline-light rounded-pill px-4"
+                        onClick={handleCloseVerifyModal}
+                      >
+                        Back to QR
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 

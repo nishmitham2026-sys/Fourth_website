@@ -911,7 +911,7 @@ const Checkout = () => {
                       style={{ borderColor: 'var(--accent-gold)', color: 'var(--accent-gold)' }}
                       onClick={() => setIsTestPaymentOpen(true)}
                     >
-                      <i className="bi bi-qr-code me-1"></i> Test Payment Method (₹1)
+                      <i className="bi bi-qr-code me-1"></i> Test Payment Method
                     </button>
                     <span className="badge bg-success px-3 py-2 rounded-pill">
                       <i className="bi bi-shield-lock-fill me-1"></i> NPCI UPI

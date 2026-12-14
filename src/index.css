@@ -61,6 +61,10 @@
   font-family: 'tunga', var(--font-sans) !important;
 }
 
+.text-white-80 {
+  color: rgba(245, 245, 242, 0.88) !important;
+}
+
 body {
   background-color: var(--primary-bg);
   color: var(--text-white);
